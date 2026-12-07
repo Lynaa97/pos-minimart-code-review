@@ -61,6 +61,7 @@ if ($_POST) {
             <?php endif; ?>
 
             <form method="POST" class="login-form">
+		<?php echo csrf_field(); ?>
                 <div class="form-group">
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" required 

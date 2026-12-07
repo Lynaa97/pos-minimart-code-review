@@ -1,3 +1,30 @@
+# UAS
+
+## Hasil Pengujian dan Perbaikan Bug
+
+Berdasarkan hasil code review pada aplikasi POS Minimart (PHP native, PDO, MySQL), ditemukan beberapa masalah keamanan dan logika pada menu Login dan Penjualan, yaitu:
+
+### 1. Tidak Ada Proteksi CSRF pada Form POST
+
+**Permasalahan:** Form yang mengirim data dengan metode POST tidak memakai token pengaman. Akibatnya, permintaan dari halaman lain bisa dikirim atas nama pengguna yang sedang login tanpa diperiksa asalnya.
+
+**Perbaikan:** Menambahkan fungsi `csrf_token()`, `csrf_field()`, dan `csrf_verify()` pada file `config/config.php`. Token acak disimpan di session, dipasang sebagai input tersembunyi di form (`login.php` dan `penjualan.php`), lalu diperiksa otomatis pada setiap permintaan POST. Permintaan tanpa token yang valid ditolak dengan status 403.
+
+### 2. Server Mempercayai Total Harga dan Stok dari Browser
+
+**Permasalahan:** Pada menu Penjualan, harga satuan, diskon, PPN, total, dan kembalian dikirim dari browser lalu disimpan apa adanya. Nilai itu bisa diubah lewat DevTools sehingga transaksi dapat tersimpan dengan total yang tidak sesuai. Jumlah barang juga tidak dicek terhadap stok, sehingga stok bisa menjadi negatif.
+
+**Perbaikan:** Pada file `penjualan.php`, harga dan stok diambil dari database, lalu subtotal, diskon, PPN, total, dan kembalian dihitung ulang di server. Jumlah harus bilangan bulat positif dan tidak boleh melebihi stok, diskon dibatasi agar tidak negatif atau melebihi harga, dan seluruh proses dijalankan dalam satu transaksi database.
+
+### Status Perbaikan
+
+| No. | Fitur | Bug | Perbaikan |
+|-----|-------|-----|-----------|
+| 1 | Login dan Penjualan | Tidak ada proteksi CSRF | Selesai diperbaiki |
+| 2 | Penjualan | Total dari browser dipercaya, stok bisa negatif | Selesai diperbaiki |
+
+**Catatan:** Perbaikan dilakukan setelah code review dan diuji dengan akun Admin: login berhasil dengan token, dan transaksi penjualan normal tersimpan sampai ke struk. Bug lain dari hasil review (pembelian dapat diterima berulang dan karakter `&` tampil sebagai `&amp;`) belum diperbaiki.
+
 # Sistem POS Apotek
 
 Sistem Point of Sale (POS) untuk apotek dengan PHP PDO dan hak akses multi-role.
