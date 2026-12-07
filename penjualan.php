@@ -845,6 +845,7 @@ $customer_stmt->execute();
                 <input type="hidden" name="total_bayar" value="${payment}">
                 <input type="hidden" name="kembalian" value="${change}">
                 <input type="hidden" name="note" value="${note}">
+                <input type="hidden" name="csrf_token" value="<?php echo csrfToken(); ?>">
             `;
             
             document.body.appendChild(form);
