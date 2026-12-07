@@ -56,4 +56,50 @@ function sanitizeInput($data) {
 function formatCurrency($amount) {
     return 'Rp ' . number_format($amount, 0, ',', '.');
 }
+
+// ---------------------------------------------------------------
+// Proteksi CSRF
+// Token disimpan di session, disisipkan otomatis ke setiap
+// <form method="POST"> (lihat ob_start di bawah), dan diperiksa
+// pada setiap request POST.
+// ---------------------------------------------------------------
+function csrfToken() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrfField() {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+function injectCsrfField($html) {
+    return preg_replace(
+        '/(<form\b[^>]*\bmethod\s*=\s*["\']?post["\']?[^>]*>)/i',
+        '$1' . csrfField(),
+        $html
+    );
+}
+
+function verifyCsrf() {
+    $sent = $_POST['csrf_token'] ?? '';
+    return is_string($sent) && hash_equals($_SESSION['csrf_token'] ?? '', $sent);
+}
+
+csrfToken(); // pastikan token sudah ada sebelum ada output
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !verifyCsrf()) {
+    http_response_code(403);
+    exit('Permintaan ditolak: token keamanan (CSRF) tidak valid. Muat ulang halaman lalu coba lagi.');
+}
+
+ob_start(function ($html) {
+    foreach (headers_list() as $header) {
+        if (stripos($header, 'Content-Type: application/json') === 0) {
+            return $html; // jangan ubah respons JSON
+        }
+    }
+    return injectCsrfField($html);
+});
 ?>

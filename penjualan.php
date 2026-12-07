@@ -6,6 +6,7 @@ require_once 'models/Barang.php';
 require_once 'models/Penjualan.php';
 require_once 'models/Customer.php';
 require_once 'models/Pengaturan.php';
+require_once 'includes/pos_logic.php';
 
 $database = new Database();
 $db = $database->getConnection();
@@ -56,59 +57,93 @@ if (isset($_GET['action'])) {
 }
 
 // Handle transaction submission
+// Semua angka (harga, diskon, PPN, total, kembalian) dihitung ulang di server
+// dari data database; nilai total yang dikirim browser tidak dipercaya.
 if ($_POST && isset($_POST['action']) && $_POST['action'] === 'process_transaction') {
     try {
+        $items = json_decode($_POST['items'] ?? '', true);
+        if (!is_array($items)) {
+            throw new InvalidArgumentException('Data keranjang tidak valid.');
+        }
+
         $db->beginTransaction();
-        
-        // Create penjualan record
+
+        // Ambil & kunci baris barang yang dibeli (harga dan stok terbaru dari database)
+        $ids = [];
+        foreach ($items as $item) {
+            $id = is_array($item) ? filter_var($item['id'] ?? null, FILTER_VALIDATE_INT) : false;
+            if ($id !== false) {
+                $ids[$id] = $id;
+            }
+        }
+        if (empty($ids)) {
+            throw new InvalidArgumentException('Keranjang masih kosong.');
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $lock_stmt = $db->prepare("SELECT id, nama_barang, harga_jual, stok FROM barang WHERE id IN ($placeholders) FOR UPDATE");
+        $lock_stmt->execute(array_values($ids));
+        $barang_db = [];
+        while ($row = $lock_stmt->fetch(PDO::FETCH_ASSOC)) {
+            $barang_db[(int)$row['id']] = $row;
+        }
+
+        $hasil = hitungTransaksi(
+            $items,
+            $barang_db,
+            $_POST['diskon'] ?? 0,
+            $ppn_persen,
+            $_POST['total_bayar'] ?? 0
+        );
+
+        // Simpan header penjualan
         $penjualan->no_transaksi = $penjualan->generateNoTransaksi();
         $penjualan->user_id = $_SESSION['user_id'];
-        $penjualan->customer_id = !empty($_POST['customer_id']) ? sanitizeInput($_POST['customer_id']) : null;
-        $penjualan->diskon = sanitizeInput($_POST['diskon']);
-        $penjualan->ppn = sanitizeInput($_POST['ppn']);
-        $penjualan->total_harga = sanitizeInput($_POST['total_harga']);
-        $penjualan->total_bayar = sanitizeInput($_POST['total_bayar']);
-        $penjualan->kembalian = sanitizeInput($_POST['kembalian']);
+        $penjualan->customer_id = !empty($_POST['customer_id']) ? (int)$_POST['customer_id'] : null;
+        $penjualan->diskon = $hasil['diskon'];
+        $penjualan->ppn = $hasil['ppn'];
+        $penjualan->total_harga = $hasil['total'];
+        $penjualan->total_bayar = $hasil['bayar'];
+        $penjualan->kembalian = $hasil['kembalian'];
         $penjualan->note = !empty($_POST['note']) ? sanitizeInput($_POST['note']) : null;
-        
+
         if (!$penjualan->create()) {
             throw new Exception('Gagal membuat transaksi');
         }
-        
+
         $penjualan_id = $db->lastInsertId();
-        
-        // Process detail penjualan
-        $items = json_decode($_POST['items'], true);
-        foreach ($items as $item) {
-            // Insert detail penjualan
-            $detail_query = "INSERT INTO detail_penjualan (penjualan_id, barang_id, jumlah, harga_satuan, diskon, subtotal) 
-                             VALUES (:penjualan_id, :barang_id, :jumlah, :harga_satuan, :diskon, :subtotal)";
-            $detail_stmt = $db->prepare($detail_query);
-            $detail_stmt->bindParam(':penjualan_id', $penjualan_id);
-            $detail_stmt->bindParam(':barang_id', $item['id']);
-            $detail_stmt->bindParam(':jumlah', $item['quantity']);
-            $detail_stmt->bindParam(':harga_satuan', $item['price']);
-            $item_diskon = isset($item['diskon']) ? $item['diskon'] : 0;
-            $detail_stmt->bindParam(':diskon', $item_diskon);
-            $detail_stmt->bindParam(':subtotal', $item['subtotal']);
-            
-            if (!$detail_stmt->execute()) {
-                throw new Exception('Gagal menyimpan detail penjualan');
+
+        // Simpan detail + kurangi stok (updateStok menolak jika stok jadi negatif)
+        $detail_stmt = $db->prepare("INSERT INTO detail_penjualan (penjualan_id, barang_id, jumlah, harga_satuan, diskon, subtotal)
+                                     VALUES (:penjualan_id, :barang_id, :jumlah, :harga_satuan, :diskon, :subtotal)");
+        foreach ($hasil['items'] as $it) {
+            $detail_stmt->execute([
+                ':penjualan_id' => $penjualan_id,
+                ':barang_id'    => $it['id'],
+                ':jumlah'       => $it['quantity'],
+                ':harga_satuan' => $it['harga_satuan'],
+                ':diskon'       => $it['diskon'],
+                ':subtotal'     => $it['subtotal'],
+            ]);
+
+            if (!$barang->updateStok($it['id'], -$it['quantity'])) {
+                throw new InvalidArgumentException('Stok barang tidak mencukupi.');
             }
-            
-            // Update stok barang
-            $barang->updateStok($item['id'], -$item['quantity']);
         }
-        
+
         $db->commit();
-        
+
         // Redirect to receipt
         header('Location: struk.php?id=' . $penjualan_id);
         exit();
-        
+
+    } catch (InvalidArgumentException $e) {
+        if ($db->inTransaction()) { $db->rollBack(); }
+        $message = 'Transaksi ditolak: ' . $e->getMessage();
+        $message_type = 'error';
     } catch (Exception $e) {
-        $db->rollBack();
-        $message = 'Error: ' . $e->getMessage();
+        if ($db->inTransaction()) { $db->rollBack(); }
+        error_log('[POS Minimart] Transaksi gagal: ' . $e->getMessage());
+        $message = 'Terjadi kesalahan saat menyimpan transaksi. Coba lagi.';
         $message_type = 'error';
     }
 }
@@ -845,6 +880,7 @@ $customer_stmt->execute();
                 <input type="hidden" name="total_bayar" value="${payment}">
                 <input type="hidden" name="kembalian" value="${change}">
                 <input type="hidden" name="note" value="${note}">
+                <input type="hidden" name="csrf_token" value="<?php echo csrfToken(); ?>">
             `;
             
             document.body.appendChild(form);

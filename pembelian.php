@@ -68,27 +68,39 @@ if ($_POST) {
                 break;
                 
             case 'complete':
-                $pembelian_id = sanitizeInput($_POST['id']);
-                
+                $pembelian_id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+
                 try {
+                    if ($pembelian_id === false) {
+                        throw new InvalidArgumentException('ID pembelian tidak valid.');
+                    }
                     $db->beginTransaction();
-                    
-                    // Update status to completed
-                    $pembelian->updateStatus($pembelian_id, 'completed');
-                    
+
+                    // Hanya berhasil jika status masih 'pending' (mencegah stok bertambah dua kali)
+                    if (!$pembelian->selesaikan($pembelian_id)) {
+                        throw new InvalidArgumentException('Pembelian sudah diselesaikan sebelumnya atau tidak ditemukan.');
+                    }
+
                     // Update stock
                     $detail_stmt = $pembelian->getDetailPembelian($pembelian_id);
                     while ($row = $detail_stmt->fetch(PDO::FETCH_ASSOC)) {
-                        $barang->updateStok($row['barang_id'], $row['jumlah']);
+                        if (!$barang->updateStok($row['barang_id'], $row['jumlah'])) {
+                            throw new Exception('Gagal memperbarui stok barang ID ' . $row['barang_id']);
+                        }
                     }
-                    
+
                     $db->commit();
                     $message = 'Pembelian berhasil diselesaikan!';
                     $message_type = 'success';
-                    
+
+                } catch (InvalidArgumentException $e) {
+                    if ($db->inTransaction()) { $db->rollBack(); }
+                    $message = $e->getMessage();
+                    $message_type = 'error';
                 } catch (Exception $e) {
-                    $db->rollBack();
-                    $message = 'Error: ' . $e->getMessage();
+                    if ($db->inTransaction()) { $db->rollBack(); }
+                    error_log('[POS Minimart] Penyelesaian pembelian gagal: ' . $e->getMessage());
+                    $message = 'Terjadi kesalahan saat menyelesaikan pembelian.';
                     $message_type = 'error';
                 }
                 break;

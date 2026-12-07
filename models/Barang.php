@@ -29,17 +29,6 @@ class Barang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->kode_barang = htmlspecialchars(strip_tags($this->kode_barang));
-        $this->nama_barang = htmlspecialchars(strip_tags($this->nama_barang));
-        $this->kategori_id = htmlspecialchars(strip_tags($this->kategori_id));
-        $this->satuan = htmlspecialchars(strip_tags($this->satuan));
-        $this->harga_beli = htmlspecialchars(strip_tags($this->harga_beli));
-        $this->harga_jual = htmlspecialchars(strip_tags($this->harga_jual));
-        $this->diskon = htmlspecialchars(strip_tags($this->diskon));
-        $this->stok = htmlspecialchars(strip_tags($this->stok));
-        $this->stok_minimum = htmlspecialchars(strip_tags($this->stok_minimum));
-        $this->tanggal_expired = htmlspecialchars(strip_tags($this->tanggal_expired));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
 
         $stmt->bindParam(':kode_barang', $this->kode_barang);
         $stmt->bindParam(':nama_barang', $this->nama_barang);
@@ -109,18 +98,6 @@ class Barang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->kode_barang = htmlspecialchars(strip_tags($this->kode_barang));
-        $this->nama_barang = htmlspecialchars(strip_tags($this->nama_barang));
-        $this->kategori_id = htmlspecialchars(strip_tags($this->kategori_id));
-        $this->satuan = htmlspecialchars(strip_tags($this->satuan));
-        $this->harga_beli = htmlspecialchars(strip_tags($this->harga_beli));
-        $this->harga_jual = htmlspecialchars(strip_tags($this->harga_jual));
-        $this->diskon = htmlspecialchars(strip_tags($this->diskon));
-        $this->stok = htmlspecialchars(strip_tags($this->stok));
-        $this->stok_minimum = htmlspecialchars(strip_tags($this->stok_minimum));
-        $this->tanggal_expired = htmlspecialchars(strip_tags($this->tanggal_expired));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
-        $this->id = htmlspecialchars(strip_tags($this->id));
 
         $stmt->bindParam(':kode_barang', $this->kode_barang);
         $stmt->bindParam(':nama_barang', $this->nama_barang);
@@ -145,7 +122,6 @@ class Barang {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
 
         $stmt = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
         $stmt->bindParam(':id', $this->id);
 
         if ($stmt->execute()) {
@@ -154,17 +130,20 @@ class Barang {
         return false;
     }
 
+    // Menambah/mengurangi stok. Mengembalikan FALSE jika stok akan menjadi negatif
+    // atau tidak ada baris yang berubah (barang tidak ada / jumlah 0).
     public function updateStok($barang_id, $jumlah) {
-        $query = "UPDATE " . $this->table_name . " SET stok = stok + :jumlah WHERE id = :id";
+        $jumlah = (int)$jumlah;
+        $query = "UPDATE " . $this->table_name . "
+                  SET stok = stok + :jumlah
+                  WHERE id = :id AND stok + :jumlah_cek >= 0";
 
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':jumlah', $jumlah);
-        $stmt->bindParam(':id', $barang_id);
+        $stmt->bindValue(':jumlah', $jumlah, PDO::PARAM_INT);
+        $stmt->bindValue(':jumlah_cek', $jumlah, PDO::PARAM_INT);
+        $stmt->bindValue(':id', (int)$barang_id, PDO::PARAM_INT);
 
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        return $stmt->execute() && $stmt->rowCount() > 0;
     }
 
     public function getTotalbarang() {

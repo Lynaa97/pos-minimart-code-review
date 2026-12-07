@@ -27,15 +27,8 @@ class Penjualan {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->no_transaksi = htmlspecialchars(strip_tags($this->no_transaksi));
-        $this->user_id = htmlspecialchars(strip_tags($this->user_id));
-        $this->customer_id = !empty($this->customer_id) ? htmlspecialchars(strip_tags($this->customer_id)) : null;
-        $this->diskon = htmlspecialchars(strip_tags($this->diskon));
-        $this->ppn = htmlspecialchars(strip_tags($this->ppn));
-        $this->total_harga = htmlspecialchars(strip_tags($this->total_harga));
-        $this->total_bayar = htmlspecialchars(strip_tags($this->total_bayar));
-        $this->kembalian = htmlspecialchars(strip_tags($this->kembalian));
-        $this->note = !empty($this->note) ? htmlspecialchars(strip_tags($this->note)) : null;
+        $this->customer_id = !empty($this->customer_id) ? $this->customer_id : null;
+        $this->note = !empty($this->note) ? $this->note : null;
 
         $stmt->bindParam(':no_transaksi', $this->no_transaksi);
         $stmt->bindParam(':user_id', $this->user_id);

@@ -22,12 +22,6 @@ class Pembelian {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->no_faktur = htmlspecialchars(strip_tags($this->no_faktur));
-        $this->vendor_id = htmlspecialchars(strip_tags($this->vendor_id));
-        $this->user_id = htmlspecialchars(strip_tags($this->user_id));
-        $this->total_harga = htmlspecialchars(strip_tags($this->total_harga));
-        $this->tanggal_pembelian = htmlspecialchars(strip_tags($this->tanggal_pembelian));
-        $this->status = htmlspecialchars(strip_tags($this->status));
 
         $stmt->bindParam(':no_faktur', $this->no_faktur);
         $stmt->bindParam(':vendor_id', $this->vendor_id);
@@ -146,6 +140,18 @@ class Pembelian {
             return true;
         }
         return false;
+    }
+
+    // Menandai pembelian selesai HANYA jika statusnya masih 'pending'.
+    // Mengembalikan FALSE jika sudah selesai / tidak ditemukan, sehingga stok
+    // tidak bisa ditambahkan dua kali untuk faktur yang sama.
+    public function selesaikan($id) {
+        $query = "UPDATE " . $this->table_name . " SET status = 'completed'
+                  WHERE id = :id AND status = 'pending'";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
+
+        return $stmt->execute() && $stmt->rowCount() > 0;
     }
 
     public function generateNoFaktur() {

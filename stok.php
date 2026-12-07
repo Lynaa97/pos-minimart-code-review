@@ -14,16 +14,21 @@ $message_type = '';
 
 // Handle stock adjustment
 if ($_POST && isset($_POST['action']) && $_POST['action'] === 'adjust_stock') {
-    $barang_id = sanitizeInput($_POST['barang_id']);
-    $adjustment = sanitizeInput($_POST['adjustment']);
-    $reason = sanitizeInput($_POST['reason']);
-    
-    if ($barang->updateStok($barang_id, $adjustment)) {
-        // Log stock adjustment (optional)
+    $barang_id = filter_var($_POST['barang_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $adjustment = filter_var($_POST['adjustment'] ?? null, FILTER_VALIDATE_INT);
+    $reason = trim(sanitizeInput($_POST['reason'] ?? ''));
+
+    if ($barang_id === false || $adjustment === false || $adjustment === 0) {
+        $message = 'Penyesuaian ditolak: pilih barang dan isi jumlah berupa bilangan bulat selain 0.';
+        $message_type = 'error';
+    } elseif ($reason === '') {
+        $message = 'Penyesuaian ditolak: alasan wajib diisi.';
+        $message_type = 'error';
+    } elseif ($barang->updateStok($barang_id, $adjustment)) {
         $message = 'Stok berhasil disesuaikan!';
         $message_type = 'success';
     } else {
-        $message = 'Gagal menyesuaikan stok!';
+        $message = 'Gagal: stok tidak boleh menjadi negatif atau barang tidak ditemukan.';
         $message_type = 'error';
     }
 }

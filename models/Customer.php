@@ -19,10 +19,6 @@ class Customer {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->nama_customer = htmlspecialchars(strip_tags($this->nama_customer));
-        $this->alamat = htmlspecialchars(strip_tags($this->alamat));
-        $this->telepon = htmlspecialchars(strip_tags($this->telepon));
-        $this->email = htmlspecialchars(strip_tags($this->email));
 
         $stmt->bindParam(':nama_customer', $this->nama_customer);
         $stmt->bindParam(':alamat', $this->alamat);
@@ -69,11 +65,6 @@ class Customer {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->nama_customer = htmlspecialchars(strip_tags($this->nama_customer));
-        $this->alamat = htmlspecialchars(strip_tags($this->alamat));
-        $this->telepon = htmlspecialchars(strip_tags($this->telepon));
-        $this->email = htmlspecialchars(strip_tags($this->email));
-        $this->id = htmlspecialchars(strip_tags($this->id));
 
         $stmt->bindParam(':nama_customer', $this->nama_customer);
         $stmt->bindParam(':alamat', $this->alamat);
@@ -91,7 +82,6 @@ class Customer {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
 
         $stmt = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
         $stmt->bindParam(':id', $this->id);
 
         if ($stmt->execute()) {
