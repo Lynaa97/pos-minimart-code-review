@@ -56,4 +56,36 @@ function sanitizeInput($data) {
 function formatCurrency($amount) {
     return 'Rp ' . number_format($amount, 0, ',', '.');
 }
+
+// ===== Proteksi CSRF =====
+
+// Membuat token acak, disimpan di session
+function csrf_token() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+// Menghasilkan input tersembunyi berisi token, ditaruh di dalam <form>
+function csrf_field() {
+    return '<input type="hidden" name="csrf_token" value="' . csrf_token() . '">';
+}
+
+// Memeriksa token pada setiap permintaan POST
+function csrf_verify() {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        return;
+    }
+    $sent = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $valid = isset($_SESSION['csrf_token']) && is_string($sent)
+        && hash_equals($_SESSION['csrf_token'], $sent);
+    if (!$valid) {
+        http_response_code(403);
+        exit('Permintaan ditolak: token CSRF tidak valid.');
+    }
+}
+
+// Cek token otomatis di setiap halaman yang memuat config.php
+csrf_verify();
 ?>

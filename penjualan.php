@@ -837,6 +837,7 @@ $customer_stmt->execute();
             form.method = 'POST';
             form.innerHTML = `
                 <input type="hidden" name="action" value="process_transaction">
+                <input type="hidden" name="csrf_token" value="<?php echo csrf_token(); ?>">
                 <input type="hidden" name="items" value='${JSON.stringify(cart)}'>
                 <input type="hidden" name="customer_id" value="${customerId}">
                 <input type="hidden" name="diskon" value="${diskon}">
