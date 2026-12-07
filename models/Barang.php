@@ -154,17 +154,20 @@ class Barang {
         return false;
     }
 
+    // Menambah/mengurangi stok. Mengembalikan FALSE jika stok akan menjadi negatif
+    // atau tidak ada baris yang berubah (barang tidak ada / jumlah 0).
     public function updateStok($barang_id, $jumlah) {
-        $query = "UPDATE " . $this->table_name . " SET stok = stok + :jumlah WHERE id = :id";
+        $jumlah = (int)$jumlah;
+        $query = "UPDATE " . $this->table_name . "
+                  SET stok = stok + :jumlah
+                  WHERE id = :id AND stok + :jumlah_cek >= 0";
 
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':jumlah', $jumlah);
-        $stmt->bindParam(':id', $barang_id);
+        $stmt->bindValue(':jumlah', $jumlah, PDO::PARAM_INT);
+        $stmt->bindValue(':jumlah_cek', $jumlah, PDO::PARAM_INT);
+        $stmt->bindValue(':id', (int)$barang_id, PDO::PARAM_INT);
 
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        return $stmt->execute() && $stmt->rowCount() > 0;
     }
 
     public function getTotalbarang() {
