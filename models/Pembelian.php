@@ -22,12 +22,6 @@ class Pembelian {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->no_faktur = htmlspecialchars(strip_tags($this->no_faktur));
-        $this->vendor_id = htmlspecialchars(strip_tags($this->vendor_id));
-        $this->user_id = htmlspecialchars(strip_tags($this->user_id));
-        $this->total_harga = htmlspecialchars(strip_tags($this->total_harga));
-        $this->tanggal_pembelian = htmlspecialchars(strip_tags($this->tanggal_pembelian));
-        $this->status = htmlspecialchars(strip_tags($this->status));
 
         $stmt->bindParam(':no_faktur', $this->no_faktur);
         $stmt->bindParam(':vendor_id', $this->vendor_id);

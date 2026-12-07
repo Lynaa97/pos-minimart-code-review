@@ -45,11 +45,7 @@ class User {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->username = htmlspecialchars(strip_tags($this->username));
         $this->password = password_hash($this->password, PASSWORD_DEFAULT);
-        $this->nama_lengkap = htmlspecialchars(strip_tags($this->nama_lengkap));
-        $this->email = htmlspecialchars(strip_tags($this->email));
-        $this->role = htmlspecialchars(strip_tags($this->role));
 
         $stmt->bindParam(':username', $this->username);
         $stmt->bindParam(':password', $this->password);
@@ -102,11 +98,6 @@ class User {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->username = htmlspecialchars(strip_tags($this->username));
-        $this->nama_lengkap = htmlspecialchars(strip_tags($this->nama_lengkap));
-        $this->email = htmlspecialchars(strip_tags($this->email));
-        $this->role = htmlspecialchars(strip_tags($this->role));
-        $this->id = htmlspecialchars(strip_tags($this->id));
 
         $stmt->bindParam(':username', $this->username);
         $stmt->bindParam(':nama_lengkap', $this->nama_lengkap);
@@ -124,7 +115,6 @@ class User {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
 
         $stmt = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
         $stmt->bindParam(':id', $this->id);
 
         if ($stmt->execute()) {

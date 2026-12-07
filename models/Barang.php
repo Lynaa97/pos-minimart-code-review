@@ -29,17 +29,6 @@ class Barang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->kode_barang = htmlspecialchars(strip_tags($this->kode_barang));
-        $this->nama_barang = htmlspecialchars(strip_tags($this->nama_barang));
-        $this->kategori_id = htmlspecialchars(strip_tags($this->kategori_id));
-        $this->satuan = htmlspecialchars(strip_tags($this->satuan));
-        $this->harga_beli = htmlspecialchars(strip_tags($this->harga_beli));
-        $this->harga_jual = htmlspecialchars(strip_tags($this->harga_jual));
-        $this->diskon = htmlspecialchars(strip_tags($this->diskon));
-        $this->stok = htmlspecialchars(strip_tags($this->stok));
-        $this->stok_minimum = htmlspecialchars(strip_tags($this->stok_minimum));
-        $this->tanggal_expired = htmlspecialchars(strip_tags($this->tanggal_expired));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
 
         $stmt->bindParam(':kode_barang', $this->kode_barang);
         $stmt->bindParam(':nama_barang', $this->nama_barang);
@@ -109,18 +98,6 @@ class Barang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->kode_barang = htmlspecialchars(strip_tags($this->kode_barang));
-        $this->nama_barang = htmlspecialchars(strip_tags($this->nama_barang));
-        $this->kategori_id = htmlspecialchars(strip_tags($this->kategori_id));
-        $this->satuan = htmlspecialchars(strip_tags($this->satuan));
-        $this->harga_beli = htmlspecialchars(strip_tags($this->harga_beli));
-        $this->harga_jual = htmlspecialchars(strip_tags($this->harga_jual));
-        $this->diskon = htmlspecialchars(strip_tags($this->diskon));
-        $this->stok = htmlspecialchars(strip_tags($this->stok));
-        $this->stok_minimum = htmlspecialchars(strip_tags($this->stok_minimum));
-        $this->tanggal_expired = htmlspecialchars(strip_tags($this->tanggal_expired));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
-        $this->id = htmlspecialchars(strip_tags($this->id));
 
         $stmt->bindParam(':kode_barang', $this->kode_barang);
         $stmt->bindParam(':nama_barang', $this->nama_barang);
@@ -145,7 +122,6 @@ class Barang {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
 
         $stmt = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
         $stmt->bindParam(':id', $this->id);
 
         if ($stmt->execute()) {

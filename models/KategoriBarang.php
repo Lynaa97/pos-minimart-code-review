@@ -17,8 +17,6 @@ class KategoriBarang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->nama_kategori = htmlspecialchars(strip_tags($this->nama_kategori));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
 
         $stmt->bindParam(':nama_kategori', $this->nama_kategori);
         $stmt->bindParam(':deskripsi', $this->deskripsi);
@@ -61,9 +59,6 @@ class KategoriBarang {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->nama_kategori = htmlspecialchars(strip_tags($this->nama_kategori));
-        $this->deskripsi = htmlspecialchars(strip_tags($this->deskripsi));
-        $this->id = htmlspecialchars(strip_tags($this->id));
 
         $stmt->bindParam(':nama_kategori', $this->nama_kategori);
         $stmt->bindParam(':deskripsi', $this->deskripsi);
@@ -79,7 +74,6 @@ class KategoriBarang {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
 
         $stmt = $this->conn->prepare($query);
-        $this->id = htmlspecialchars(strip_tags($this->id));
         $stmt->bindParam(':id', $this->id);
 
         if ($stmt->execute()) {
