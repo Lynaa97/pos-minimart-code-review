@@ -148,6 +148,18 @@ class Pembelian {
         return false;
     }
 
+    // Menandai pembelian selesai HANYA jika statusnya masih 'pending'.
+    // Mengembalikan FALSE jika sudah selesai / tidak ditemukan, sehingga stok
+    // tidak bisa ditambahkan dua kali untuk faktur yang sama.
+    public function selesaikan($id) {
+        $query = "UPDATE " . $this->table_name . " SET status = 'completed'
+                  WHERE id = :id AND status = 'pending'";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
+
+        return $stmt->execute() && $stmt->rowCount() > 0;
+    }
+
     public function generateNoFaktur() {
         $query = "SELECT COUNT(*) as count FROM " . $this->table_name . " 
                   WHERE DATE(created_at) = CURDATE()";
